@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { NgxApexGanttComponent } from 'ngx-apexgantt';
-import { TaskInput, ViewMode } from 'apexgantt';
+import { NgxApexGanttComponent, TaskInput } from 'ngx-apexgantt';
 
 @Component({
   selector: 'app-basic-demo',
@@ -10,7 +9,8 @@ import { TaskInput, ViewMode } from 'apexgantt';
   styleUrl: './basic-demo.component.css',
 })
 export class BasicDemoComponent {
-  viewMode: ViewMode = ViewMode.Week;
+  // week-level zoom
+  pixelsPerDay = 25.7;
   
   tasks: TaskInput[] = [
     {

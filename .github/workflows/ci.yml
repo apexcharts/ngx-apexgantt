@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Root Dependencies
+        run: npm install
+
+      - name: Build Library
+        run: npm run build
+
+      - name: Install Demo Dependencies
+        working-directory: demo
+        run: npm install
+
+      # The specs live in the demo app and compile the library from ../src.
+      # ChromeHeadlessNoSandbox comes from the Angular CLI's built-in Karma
+      # config; Chrome's sandbox cannot start on the GitHub ubuntu runners.
+      - name: Run Specs
+        working-directory: demo
+        run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
+
+      - name: Build Demo App
+        working-directory: demo
+        run: npx ng build --configuration production

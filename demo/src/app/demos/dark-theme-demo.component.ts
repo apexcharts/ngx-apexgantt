@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { NgxApexGanttComponent } from 'ngx-apexgantt';
-import { TaskInput, ViewMode } from 'apexgantt';
+import { NgxApexGanttComponent, TaskInput } from 'ngx-apexgantt';
 
 @Component({
   selector: 'app-dark-theme-demo',
@@ -10,9 +9,14 @@ import { TaskInput, ViewMode } from 'apexgantt';
   styleUrl: './dark-theme-demo.component.css',
 })
 export class DarkThemeDemoComponent {
-  viewMode: ViewMode = ViewMode.Week;
+  // week-level zoom
+  pixelsPerDay = 25.7;
   theme: 'dark' | 'light' = 'dark';
-  
+
+  toggleTheme(): void {
+    this.theme = this.theme === 'dark' ? 'light' : 'dark';
+  }
+
   tasks: TaskInput[] = [
     {
       id: 'task-1',

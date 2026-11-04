@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { NgxApexGanttComponent } from 'ngx-apexgantt';
-import { GanttUserOptions, ViewMode } from 'apexgantt';
+import { NgxApexGanttComponent, GanttUserOptions } from 'ngx-apexgantt';
 
 @Component({
   selector: 'app-interactive-demo',
@@ -61,7 +60,7 @@ export class InteractiveDemoComponent {
       },
     ],
     height: '450px',
-    viewMode: ViewMode.Week,
+    pixelsPerDay: 25.7, // week-level zoom
     
     // interactivity options
     enableTaskDrag: true,

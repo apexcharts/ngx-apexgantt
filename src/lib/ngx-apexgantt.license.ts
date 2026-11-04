@@ -1,8 +1,13 @@
-import { InjectionToken, Provider } from "@angular/core";
-import ApexGantt from "apexgantt";
+import {
+  ENVIRONMENT_INITIALIZER,
+  EnvironmentProviders,
+  InjectionToken,
+  makeEnvironmentProviders,
+} from "@angular/core";
+import { ApexGantt } from "apexgantt";
 
 /**
- * injection token for apexgantt license key
+ * Injection token holding the licence key given to `provideApexGanttLicense`.
  */
 export const APEXGANTT_LICENSE_KEY = new InjectionToken<string>(
   "APEXGANTT_LICENSE_KEY"
@@ -14,8 +19,8 @@ export const APEXGANTT_LICENSE_KEY = new InjectionToken<string>(
 let licenseKey: string | null = null;
 
 /**
- * static method to set license
- * call this before bootstrapping your app
+ * Sets the ApexGantt licence key. Call it once at application start, before
+ * bootstrapping, so the first chart renders without the trial watermark.
  *
  * @example
  * ```typescript
@@ -28,10 +33,7 @@ let licenseKey: string | null = null;
  */
 export function setApexGanttLicense(license: string): void {
   licenseKey = license;
-  // set license in apexgantt library if it has a method for it
-  if (typeof (ApexGantt as any).setLicense === "function") {
-    (ApexGantt as any).setLicense(license);
-  }
+  ApexGantt.setLicense(license);
 }
 
 /**
@@ -42,8 +44,9 @@ export function getApexGanttLicense(): string | null {
 }
 
 /**
- * angular provider function for license configuration
- * use this in your app config or module providers
+ * Sets the ApexGantt licence key from the application's providers, as an
+ * alternative to calling `setApexGanttLicense` before bootstrapping. The key
+ * is applied when the injector is created, before any chart renders.
  *
  * @example
  * ```typescript
@@ -65,12 +68,13 @@ export function getApexGanttLicense(): string | null {
  * export class AppModule { }
  * ```
  */
-export function provideApexGanttLicense(license: string): Provider {
-  return {
-    provide: APEXGANTT_LICENSE_KEY,
-    useFactory: () => {
-      setApexGanttLicense(license);
-      return license;
+export function provideApexGanttLicense(license: string): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    { provide: APEXGANTT_LICENSE_KEY, useValue: license },
+    {
+      provide: ENVIRONMENT_INITIALIZER,
+      multi: true,
+      useValue: () => setApexGanttLicense(license),
     },
-  };
+  ]);
 }

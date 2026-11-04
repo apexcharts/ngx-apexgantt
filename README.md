@@ -1,6 +1,6 @@
-# Angular Gantt Chart Component — ngx-apexgantt
+# Angular Gantt Chart Component: ngx-apexgantt
 
-An Angular Gantt chart component for interactive project timelines. Render tasks, dependencies, milestones, critical path, baselines, and annotations as a fully drag-and-drop schedule — with typed Inputs, EventEmitter Outputs, `@ViewChild` access, and first-class support for both standalone and module-based Angular applications.
+An Angular Gantt chart component for interactive project timelines. Render tasks, dependencies, milestones, critical path, baselines, and annotations as a fully drag-and-drop schedule, with typed Inputs, EventEmitter Outputs, `@ViewChild` access, and first-class support for both standalone and module-based Angular applications.
 
 📚 **Documentation:** [apexcharts.com/apexgantt/docs](https://apexcharts.com/apexgantt/docs/) · 🎬 **Live demos:** [apexcharts.com/apexgantt/demos](https://apexcharts.com/apexgantt/demos/) · 📦 **npm:** [ngx-apexgantt](https://www.npmjs.com/package/ngx-apexgantt) · 📖 **Guide:** [Angular Gantt Chart](https://apexcharts.com/angular-gantt-chart/) · 🌐 **Hub:** [ApexGantt](https://apexcharts.com/apexgantt/)
 
@@ -12,13 +12,13 @@ npm install ngx-apexgantt apexgantt
 yarn add ngx-apexgantt apexgantt
 ```
 
-Requires Angular 18+.
+Requires Angular 18, 19, 20, 21 or 22, and apexgantt 3.20.0 or later.
 
 ## License Setup
 
-If you have a commercial license, set it once at app initialization before rendering any charts. Call `setApexGanttLicense` before bootstrapping your application.
+ApexGantt is included in the Premium plan and above and has no free tier. Without a key it renders with a trial watermark for evaluation.
 
-> **Note:** an Angular `provideApexGanttLicense` provider is **not exported** from the public API in v1.1.0 — use the `setApexGanttLicense` static call shown below.
+Set your licence key once at application start, before any chart renders. Either call `setApexGanttLicense` before bootstrapping, or add `provideApexGanttLicense` to the application providers.
 
 **Standalone App:**
 
@@ -49,13 +49,28 @@ setApexGanttLicense("your-license-key-here");
 platformBrowserDynamic().bootstrapModule(AppModule);
 ```
 
+**With a provider** (in `app.config.ts`, or the `providers` of your root `NgModule`):
+
+```ts
+import { ApplicationConfig } from "@angular/core";
+import { provideApexGanttLicense } from "ngx-apexgantt";
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideApexGanttLicense("your-license-key-here")],
+};
+```
+
 ## Quick Start
 
 ### Standalone Component
 
 ```typescript
 import { Component } from "@angular/core";
-import { NgxApexGanttComponent, TaskInput } from "ngx-apexgantt";
+import {
+  NgxApexGanttComponent,
+  TaskInput,
+  TaskUpdateSuccessEventDetail,
+} from "ngx-apexgantt";
 
 @Component({
   selector: "app-root",
@@ -90,8 +105,8 @@ export class AppComponent {
     },
   ];
 
-  onTaskUpdate(event: any) {
-    console.log("Task updated:", event);
+  onTaskUpdate(event: TaskUpdateSuccessEventDetail) {
+    console.log("Task updated:", event.updatedTask);
   }
 }
 ```
@@ -136,34 +151,81 @@ export class AppModule {}
 
 #### Primary Configuration
 
-| Input     | Type           | Description                             |
-| --------- | -------------- | --------------------------------------- |
-| `options` | `GanttOptions` | Complete ApexGantt configuration object |
+| Input     | Type                        | Description                     |
+| --------- | --------------------------- | ------------------------------- |
+| `options` | `Partial<GanttUserOptions>` | Any ApexGantt options           |
 
-#### Shortcut Inputs (Optional - Override options)
+#### Shortcut Inputs
 
-| Input      | Type                | Description                                          |
-| ---------- | ------------------- | ---------------------------------------------------- |
-| `tasks`    | `TaskInput[]`       | Array of tasks (shortcut for `options.series`)       |
-| `pixelsPerDay` | `number`        | Continuous zoom level (pixels-per-day): `0.5` ≈ year, `4.9` ≈ month, `25.7` ≈ week, `80` = day |
-| `theme`    | `'light' \| 'dark'` | Color theme                                          |
-| `width`    | `string \| number`  | Chart width                                          |
-| `height`   | `string \| number`  | Chart height                                         |
+Each shortcut sets one option. When `options` sets the same key, `options` wins, both at first render and on later changes.
+
+| Input          | Type                | Description                                                                                     |
+| -------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `tasks`        | `TaskInput[]`       | Array of tasks (shortcut for `options.series`)                                                  |
+| `pixelsPerDay` | `number`            | Continuous zoom level (pixels-per-day): `0.5` ≈ year, `4.9` ≈ month, `25.7` ≈ week, `80` = day |
+| `theme`        | `'light' \| 'dark'` | Color theme                                                                                     |
+| `width`        | `string \| number`  | Chart width                                                                                     |
+| `height`       | `string \| number`  | Chart height                                                                                    |
 
 #### Styling Inputs
 
-| Input       | Type                  | Description    |
-| ----------- | --------------------- | -------------- |
-| `className` | `string`              | CSS class name |
-| `styles`    | `Record<string, any>` | Inline styles  |
+| Input       | Type     | Description                                          |
+| ----------- | -------- | ---------------------------------------------------- |
+| `className` | `string` | CSS class(es) added to the `<ngx-apexgantt>` element |
+
+### Updating Inputs
+
+After the chart has rendered, a changed input is applied with `update()`, sending only the option keys whose value changed, so the chart keeps its tasks, zoom and scroll position.
+
+A theme toggle (the `theme` input or `options.theme`) sends `{ theme }` plus the current value of every theme colour you set in `options`. From apexgantt 3.20.0 a theme switch resets the colours the theme owns to the new theme's defaults unless the same update passes them, so this is what keeps a custom `barBackgroundColor` through a light/dark toggle. The theme colours are `annotationBgColor`, `annotationBorderColor`, `arrowColor`, `backgroundColor`, `barBackgroundColor`, `barTextColor`, `borderColor`, `cellBorderColor`, `criticalArrowColor`, `criticalBarColor`, `crosshairColor`, `fontColor`, `headerBackground`, `milestoneColor`, `rowBackgroundColors`, `summaryBarColor`, `tooltipBGColor` and `tooltipBorderColor`; every other option carries over a theme switch on its own. Calling the `update()` method yourself passes your object through as it is, so include those colours in it when you switch the theme that way.
+
+Inputs compare by reference, as everywhere in Angular. Replace an array or object to update it; a change made in place is not seen:
+
+```typescript
+// seen: a new array
+this.tasks = [...this.tasks, newTask];
+
+// seen: a new options object; only enableTaskDrag is sent
+this.options = { ...this.options, enableTaskDrag: false };
+
+// NOT seen: same array, mutated in place
+this.tasks.push(newTask);
+```
+
+Removing a key from `options` resets that option to its default (or to the shortcut input for it, when one is set).
+
+`update()` keeps the current task data. Edits made by dragging, `updateTask`, `addTask`, `deleteTask`, `moveTask` and dependency changes survive any update that does not pass `series` or `parsing`. A new `tasks` array (or `options.series`) is sent as `series`, which replaces the data and clears the undo history, so only replace it when the data really changed.
 
 ### Outputs (Events)
 
-| Output              | Type           | Description                        |
-| ------------------- | -------------- | ---------------------------------- |
-| `taskUpdateSuccess` | `EventEmitter` | Fired after successful task update |
-| `taskDragged`       | `EventEmitter` | Fired when a task is dragged       |
-| `taskResized`       | `EventEmitter` | Fired when a task is resized       |
+Every ApexGantt event has an Output of the same name. Each one emits the event's `detail` object.
+
+| Output                  | Detail type                      | Fired when                                                |
+| ----------------------- | -------------------------------- | --------------------------------------------------------- |
+| `taskUpdate`            | `TaskUpdateEventDetail`          | A task edit is committed (any edit path, see `source`)    |
+| `taskUpdateSuccess`     | `TaskUpdateSuccessEventDetail`   | A task edit has been applied                              |
+| `taskUpdateError`       | `TaskUpdateErrorEventDetail`     | A task edit failed                                        |
+| `taskValidationError`   | `TaskValidationErrorEventDetail` | The task form failed validation                           |
+| `taskDragged`           | `TaskDraggedEventDetail`         | A task bar was dragged to a new position                  |
+| `taskResized`           | `TaskResizedEventDetail`         | A task bar was resized                                    |
+| `taskProgressChanged`   | `TaskProgressChangedEventDetail` | A task's progress handle was dragged                      |
+| `taskAdded`             | `TaskAddedEventDetail`           | A task was added with `addTask()`                         |
+| `taskDeleted`           | `TaskDeletedEventDetail`         | A task was removed with `deleteTask()`                    |
+| `taskMoved`             | `TaskMovedEventDetail`           | A task was re-parented with `moveTask()`                  |
+| `dependencyAdded`       | `DependencyChangeEventDetail`    | A dependency was created                                  |
+| `dependencyRemoved`     | `DependencyChangeEventDetail`    | A dependency was removed                                  |
+| `dependencyArrowUpdate` | `DependencyArrowUpdateDetail`    | A dependency arrow was redrawn because a linked task moved |
+| `selectionChange`       | `SelectionChangeEventDetail`     | The set of selected tasks changed                         |
+| `historyChange`         | `HistoryChangeEventDetail`       | The undo/redo history changed                             |
+| `sortChange`            | `SortChangeEventDetail`          | The active sort changed                                   |
+| `filterChange`          | `FilterChangeEventDetail`        | The active filter changed                                 |
+| `groupChange`           | `GroupChangeEventDetail`         | The active grouping changed                               |
+| `columnResize`          | `ColumnResizeEventDetail`        | A task-list column was resized                            |
+| `columnReorder`         | `ColumnReorderEventDetail`       | Task-list columns were reordered                          |
+
+`taskUpdate` and `taskUpdateSuccess` fire once for every committed edit, whatever made it (drag, resize, progress drag, dialog, inline edit, keyboard or `updateTask`), and their `source` field says which. To save edits, listen to `taskUpdateSuccess` alone: saving on `taskDragged` or `taskResized` as well saves the same edit twice. To save the links too, save `getInstance().getTasks()` with `getInstance().getDependencies()` (see [Saving the chart](#saving-the-chart)) rather than rebuilding them from `dependencyAdded` and `dependencyRemoved`.
+
+The events are delivered through the Outputs only. The underlying DOM events stop at the chart, so a listener for them on an element above `<ngx-apexgantt>` (or on `document`) does not receive them; bind to the Outputs instead.
 
 ### Public Methods
 
@@ -171,13 +233,19 @@ Access these methods using `@ViewChild`:
 
 ```typescript
 import { Component, ViewChild } from "@angular/core";
-import { NgxApexGanttComponent } from "ngx-apexgantt";
+import { NgxApexGanttComponent, TaskInput } from "ngx-apexgantt";
 
 @Component({
-  template: `<ngx-apexgantt #ganttChart></ngx-apexgantt>`,
+  standalone: true,
+  imports: [NgxApexGanttComponent],
+  template: `<ngx-apexgantt #ganttChart [tasks]="tasks"></ngx-apexgantt>`,
 })
 export class MyComponent {
   @ViewChild("ganttChart") ganttChart!: NgxApexGanttComponent;
+
+  tasks: TaskInput[] = [
+    // your tasks...
+  ];
 
   zoomIn() {
     this.ganttChart.zoomIn();
@@ -194,16 +262,53 @@ export class MyComponent {
   updateAll() {
     this.ganttChart.update({ pixelsPerDay: 4.9 });
   }
+
+  undo() {
+    // any ApexGantt method, through the instance
+    this.ganttChart.getInstance()?.undo();
+  }
 }
 ```
 
-| Method       | Parameters                                     | Description                       |
-| ------------ | ---------------------------------------------- | --------------------------------- |
-| `update`     | `options: GanttOptions`                        | Update entire gantt configuration |
-| `updateTask` | `taskId: string, taskData: Partial<TaskInput>` | Update a specific task            |
-| `zoomIn`     | none                                           | Zoom in the gantt chart           |
-| `zoomOut`    | none                                           | Zoom out the gantt chart          |
-| `destroy`    | none                                           | Destroy the gantt instance        |
+| Method        | Parameters                                                                           | Description                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `update`      | `options: Partial<GanttUserOptions>`                                                 | Update only the options passed; the rest keep their current values                                           |
+| `updateTask`  | `taskId: string, taskData: Partial<TaskInput>, options?: { silent?: boolean }`       | Update one task. `silent: true` suppresses `taskUpdate` and `taskUpdateSuccess` (for server echoes and rollbacks) |
+| `zoomIn`      | none                                                                                 | Zoom in the gantt chart                                                                                      |
+| `zoomOut`     | none                                                                                 | Zoom out the gantt chart                                                                                     |
+| `destroy`     | none                                                                                 | Destroy the gantt instance and remove its event listeners                                                    |
+| `getInstance` | none                                                                                 | The underlying `ApexGantt` instance, for any method not listed here; `null` before the first render and after `destroy()` |
+
+Every other ApexGantt method is on `getInstance()`, for example `getTask`, `getTasks`, `getDependencies`, `expandTask`, `collapseTask`, `scrollToTask`, `addTask`, `deleteTask`, `moveTask`, `addDependency`, `canAddDependency`, `undo`, `redo`, `clearHistory`, `sort`, `filter`, `groupBy`, `getSelectedTasks` and `exportChart`. `getTask`, `getTasks`, `getDependencies`, `expandTask` and `collapseTask` need apexgantt 3.20.0.
+
+#### Saving the chart
+
+To save the chart as the user left it, read it from the instance: `getTasks()` returns every task with its edits, and `getDependencies()` returns every link as it is now (`{ fromId, toId, type, lag }`), including links added with `addDependency()` or drawn by the user, less any removed. A task's `dependency` holds only the link it was loaded with, so save both:
+
+```typescript
+import type { DependencyLink } from "apexgantt"; // apexgantt 3.20.0
+
+save() {
+  const gantt = this.ganttChart.getInstance();
+  if (!gantt) return;
+  this.api.saveChart({ tasks: gantt.getTasks(), links: gantt.getDependencies() });
+}
+
+// after loading the saved tasks into [tasks] and the chart has rendered
+restoreLinks(links: DependencyLink[]) {
+  const gantt = this.ganttChart.getInstance();
+  if (!gantt) return;
+  for (const { fromId, toId, type, lag } of links) {
+    // the links the tasks carry are already there and are not accepted again
+    if (gantt.canAddDependency(fromId, toId).ok) gantt.addDependency(fromId, toId, { type, lag });
+  }
+  gantt.clearHistory(); // so the restore cannot be undone
+}
+```
+
+### Server-Side Rendering
+
+The component can be server-rendered. On the server it renders its empty container and stops there: it creates no chart, adds no event listeners, the methods above do nothing and `getInstance()` returns `null`. The chart is created in the browser when the component renders or hydrates there.
 
 ## Usage Examples
 
@@ -258,15 +363,21 @@ export class GanttBasicComponent {
 
 ```typescript
 import { Component } from "@angular/core";
-import { NgxApexGanttComponent, GanttOptions } from "ngx-apexgantt";
+import { FormsModule } from "@angular/forms";
+import {
+  NgxApexGanttComponent,
+  GanttUserOptions,
+  TaskUpdateSuccessEventDetail,
+  TaskDraggedEventDetail,
+} from "ngx-apexgantt";
 
 @Component({
   selector: "app-gantt-advanced",
   standalone: true,
-  imports: [NgxApexGanttComponent],
+  imports: [NgxApexGanttComponent, FormsModule],
   template: `
     <div class="controls">
-      <select [(ngModel)]="currentPixelsPerDay" (change)="updateZoom()">
+      <select [(ngModel)]="currentPixelsPerDay">
         <option [ngValue]="80">Day</option>
         <option [ngValue]="25.7">Week</option>
         <option [ngValue]="4.9">Month</option>
@@ -287,7 +398,10 @@ export class GanttAdvancedComponent {
   currentPixelsPerDay = 25.7;
   currentTheme: "light" | "dark" = "light";
 
-  ganttOptions: GanttOptions = {
+  // ganttOptions does not set pixelsPerDay or theme, so the shortcut
+  // inputs control them. A zoom change sends only pixelsPerDay; a theme
+  // toggle sends theme plus barBackgroundColor, so the custom colour stays
+  ganttOptions: GanttUserOptions = {
     series: [
       {
         id: "task-1",
@@ -299,28 +413,23 @@ export class GanttAdvancedComponent {
       // more tasks...
     ],
     height: "600px",
-    enableToolbar: true,
     enableTaskDrag: true,
     enableTaskResize: true,
     barBackgroundColor: "#537CFA",
     rowHeight: 32,
   };
 
-  updateZoom() {
-    console.log("Zoom changed to pixelsPerDay:", this.currentPixelsPerDay);
-  }
-
   toggleTheme() {
     this.currentTheme = this.currentTheme === "light" ? "dark" : "light";
   }
 
-  onTaskUpdate(event: any) {
-    console.log("Task updated:", event);
+  onTaskUpdate(event: TaskUpdateSuccessEventDetail) {
+    console.log("Task updated:", event.updatedTask);
     // save to backend
   }
 
-  onTaskDragged(event: any) {
-    console.log("Task dragged:", event);
+  onTaskDragged(event: TaskDraggedEventDetail) {
+    console.log("Task dragged:", event.taskId, event.daysMoved);
   }
 }
 ```
@@ -329,7 +438,7 @@ export class GanttAdvancedComponent {
 
 ```typescript
 import { Component } from "@angular/core";
-import { NgxApexGanttComponent, GanttOptions } from "ngx-apexgantt";
+import { NgxApexGanttComponent, GanttUserOptions } from "ngx-apexgantt";
 
 @Component({
   selector: "app-gantt-parsing",
@@ -356,7 +465,7 @@ export class GanttParsingComponent {
     },
   ];
 
-  ganttOptions: GanttOptions = {
+  ganttOptions: GanttUserOptions = {
     series: this.apiData,
     parsing: {
       id: "task_id",
@@ -374,7 +483,14 @@ export class GanttParsingComponent {
 
 ```typescript
 import { Component } from "@angular/core";
-import { NgxApexGanttComponent } from "ngx-apexgantt";
+import {
+  NgxApexGanttComponent,
+  Task,
+  TaskInput,
+  TaskUpdateSuccessEventDetail,
+  TaskDraggedEventDetail,
+  TaskResizedEventDetail,
+} from "ngx-apexgantt";
 
 @Component({
   selector: "app-gantt-events",
@@ -395,27 +511,27 @@ import { NgxApexGanttComponent } from "ngx-apexgantt";
   `,
 })
 export class GanttEventsComponent {
-  tasks = [
+  tasks: TaskInput[] = [
     // your tasks...
   ];
 
   eventLog = "";
 
-  handleTaskUpdate(event: any) {
+  handleTaskUpdate(event: TaskUpdateSuccessEventDetail) {
     this.eventLog += `Task Updated: ${event.taskId}\n`;
-    // sync with backend
+    // sync with backend: this fires for every edit, drags and resizes included
     this.syncWithBackend(event.updatedTask);
   }
 
-  handleTaskDragged(event: any) {
+  handleTaskDragged(event: TaskDraggedEventDetail) {
     this.eventLog += `Task Dragged: ${event.taskId} moved ${event.daysMoved} days\n`;
   }
 
-  handleTaskResized(event: any) {
+  handleTaskResized(event: TaskResizedEventDetail) {
     this.eventLog += `Task Resized: ${event.taskId} duration changed by ${event.durationChange}\n`;
   }
 
-  async syncWithBackend(task: any) {
+  async syncWithBackend(task: Task) {
     // your API call here
   }
 }
@@ -426,9 +542,9 @@ export class GanttEventsComponent {
 Customize task table column widths:
 
 ```typescript
-import { ColumnKey } from "ngx-apexgantt";
+import { ColumnKey, GanttUserOptions } from "ngx-apexgantt";
 
-ganttOptions: GanttOptions = {
+ganttOptions: GanttUserOptions = {
   series: tasks,
   columnConfig: [
     {
@@ -458,7 +574,7 @@ ganttOptions: GanttOptions = {
 Add visual annotations to highlight specific dates or date ranges:
 
 ```typescript
-ganttOptions: GanttOptions = {
+ganttOptions: GanttUserOptions = {
   series: tasks,
   annotations: [
     {
@@ -480,21 +596,23 @@ The library is fully typed. Import types as needed:
 ```typescript
 import {
   NgxApexGanttComponent,
-  GanttOptions,
+  GanttUserOptions,
   TaskInput,
   ColumnKey,
-  TaskUpdateDetail,
-  TaskDraggedDetail,
+  TaskUpdateEventDetail,
+  TaskDraggedEventDetail,
 } from "ngx-apexgantt";
 ```
+
+Every Output's detail type is exported under the name in the Outputs table. `GanttOptions` is exported as an alias of `GanttUserOptions`.
 
 ## Framework wrappers
 
 `ngx-apexgantt` wraps the [`apexgantt`](https://www.npmjs.com/package/apexgantt) core engine. Using a different framework? All wrappers share the same engine and task data model:
 
-- **JavaScript** — [`apexgantt`](https://www.npmjs.com/package/apexgantt) ([GitHub](https://github.com/apexcharts/apexgantt))
-- **React** — [`react-apexgantt`](https://www.npmjs.com/package/react-apexgantt) ([GitHub](https://github.com/apexcharts/react-apexgantt))
-- **Vue** — [`vue-apexgantt`](https://www.npmjs.com/package/vue-apexgantt) ([GitHub](https://github.com/apexcharts/vue-apexgantt))
+- **JavaScript**: [`apexgantt`](https://www.npmjs.com/package/apexgantt) ([GitHub](https://github.com/apexcharts/apexgantt))
+- **React**: [`react-apexgantt`](https://www.npmjs.com/package/react-apexgantt) ([GitHub](https://github.com/apexcharts/react-apexgantt))
+- **Vue**: [`vue-apexgantt`](https://www.npmjs.com/package/vue-apexgantt) ([GitHub](https://github.com/apexcharts/vue-apexgantt))
 
 ## Contributing
 
@@ -506,4 +624,4 @@ See [LICENSE](LICENSE.md) for details. Commercial licenses available at [apexcha
 
 ## About
 
-`ngx-apexgantt` is the Angular wrapper for [ApexGantt](https://apexcharts.com/apexgantt/) — part of the [ApexCharts](https://apexcharts.com/) family. One Gantt chart component for JavaScript, React, Angular, and Vue applications, with a consistent API across every framework wrapper.
+`ngx-apexgantt` is the Angular wrapper for [ApexGantt](https://apexcharts.com/apexgantt/), part of the [ApexCharts](https://apexcharts.com/) family. One Gantt chart component for JavaScript, React, Angular, and Vue applications, with a consistent API across every framework wrapper.

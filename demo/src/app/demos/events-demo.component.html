@@ -7,11 +7,12 @@
 
   <ngx-apexgantt
     [tasks]="tasks"
-    [viewMode]="viewMode"
+    [pixelsPerDay]="pixelsPerDay"
     [height]="'350px'"
     (taskUpdateSuccess)="onTaskUpdateSuccess($event)"
     (taskDragged)="onTaskDragged($event)"
     (taskResized)="onTaskResized($event)"
+    (taskProgressChanged)="onTaskProgressChanged($event)"
   >
   </ngx-apexgantt>
 

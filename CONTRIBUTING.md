@@ -66,7 +66,16 @@ npm run watch
 
 ## Testing
 
-Currently, tests are not included in the initial release. Contributions to add comprehensive test coverage are welcome!
+The specs live in the demo app (`demo/src/app/*.spec.ts`) and compile the library straight from `src/`, so the library does not need building first:
+
+```bash
+# from the repository root, after npm install
+cd demo
+npm install
+npx ng test --watch=false --browsers=ChromeHeadless
+```
+
+CI runs the same specs, the library build and the demo production build on every push to `main` and on every pull request.
 
 ## Questions?
 

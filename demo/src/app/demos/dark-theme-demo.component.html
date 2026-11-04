@@ -1,13 +1,18 @@
-<div class="demo-container dark-container">
+<div class="demo-container" [class.dark-container]="theme === 'dark'">
   <h2>Dark Theme Demo</h2>
   <p class="demo-description">
     Gantt chart rendered with dark theme. Perfect for applications with dark mode support.
-    All colors are automatically adjusted for optimal visibility.
+    All colors are automatically adjusted for optimal visibility. Toggling the theme
+    changes only the <code>theme</code> input, so the chart keeps its tasks, zoom and scroll.
   </p>
+
+  <button class="theme-btn" (click)="toggleTheme()">
+    Switch to {{ theme === 'dark' ? 'light' : 'dark' }} theme
+  </button>
 
   <ngx-apexgantt
     [tasks]="tasks"
-    [viewMode]="viewMode"
+    [pixelsPerDay]="pixelsPerDay"
     [theme]="theme"
     [height]="'400px'"
   >

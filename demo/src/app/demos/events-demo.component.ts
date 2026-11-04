@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NgxApexGanttComponent } from 'ngx-apexgantt';
-import { 
+import {
+  NgxApexGanttComponent,
   TaskInput,
-  ViewMode,
   TaskUpdateSuccessEventDetail,
   TaskDraggedEventDetail,
-  TaskResizedEventDetail 
-} from 'apexgantt';
+  TaskResizedEventDetail,
+  TaskProgressChangedEventDetail,
+} from 'ngx-apexgantt';
 
 @Component({
   selector: 'app-events-demo',
@@ -17,7 +17,8 @@ import {
   styleUrl: './events-demo.component.css',
 })
 export class EventsDemoComponent {
-  viewMode: ViewMode = ViewMode.Week;
+  // week-level zoom
+  pixelsPerDay = 25.7;
   
   tasks: TaskInput[] = [
     {
@@ -69,6 +70,11 @@ export class EventsDemoComponent {
     const direction = event.durationChange > 0 ? 'extended' : 'shortened';
     const message = `Task ID "${event.taskId}" resized - Duration ${direction} by ${Math.abs(event.durationChange)} days`;
     this.addEventLog(message, 'resize');
+  }
+
+  onTaskProgressChanged(event: TaskProgressChangedEventDetail): void {
+    const message = `Task ID "${event.taskId}" progress changed from ${event.oldProgress}% to ${event.newProgress}%`;
+    this.addEventLog(message, 'progress');
   }
 
   private addEventLog(message: string, type: string): void {

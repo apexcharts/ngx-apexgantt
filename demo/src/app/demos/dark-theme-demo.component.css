@@ -32,3 +32,18 @@ h2 {
   font-size: 14px;
   line-height: 1.5;
 }
+
+.theme-btn {
+  margin-bottom: 16px;
+  padding: 8px 16px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.dark-container .theme-btn {
+  color: #f0f0f0;
+}
