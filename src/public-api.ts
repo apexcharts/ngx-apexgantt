@@ -52,6 +52,15 @@ export type {
   GroupChangeEventDetail,
   ColumnResizeEventDetail,
   ColumnReorderEventDetail,
+
+  // apexgantt 3.20: method options, update sources, dependency links, tooltips
+  DependencyLink,
+  TaskUpdateSource,
+  GanttUpdateOptions,
+  ScrollToTaskOptions,
+  UpdateTaskOptions,
+  TooltipTemplate,
+  TooltipTemplateContext,
 } from "apexgantt";
 
 // `GanttOptions` is the name earlier docs used; it is the same type.
