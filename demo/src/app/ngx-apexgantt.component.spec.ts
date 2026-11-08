@@ -458,6 +458,40 @@ describe('NgxApexGanttComponent', () => {
       expect(options.theme).toBe('dark');
       fresh.destroy();
     });
+
+    // An unset theme must reach the core unset, or a design system's dark
+    // variant (the apexgantt/ignite-ui add-on) could never win over it.
+    it('leaves theme unset when neither the input nor options set it', () => {
+      const bare = TestBed.createComponent(BareHostComponent);
+      bare.detectChanges();
+      const gantt = bare.componentInstance.gantt;
+      const options = (gantt.getInstance() as unknown as { options: GanttUserOptions }).options;
+      expect(gantt.theme).toBeUndefined();
+      expect(options.theme).toBeUndefined();
+      bare.destroy();
+    });
+
+    it('passes a registered theme name through', () => {
+      const fresh = TestBed.createComponent(HostComponent);
+      (fresh.componentInstance as { theme?: string }).theme = 'dusk';
+      fresh.detectChanges();
+      const options = (fresh.componentInstance.gantt.getInstance() as unknown as {
+        options: { theme?: string };
+      }).options;
+      expect(options.theme).toBe('dusk');
+      fresh.destroy();
+    });
+
+    it('sends no theme for an unrelated input change while theme is unset', () => {
+      const fresh = TestBed.createComponent(HostComponent);
+      fresh.componentInstance.theme = undefined;
+      fresh.detectChanges();
+      const update = spyOn(fresh.componentInstance.gantt.getInstance()!, 'update').and.callThrough();
+      fresh.componentInstance.width = '800px';
+      fresh.detectChanges();
+      expect(update).toHaveBeenCalledOnceWith({ width: '800px' });
+      fresh.destroy();
+    });
   });
 
   describe('className', () => {

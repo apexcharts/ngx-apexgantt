@@ -23,7 +23,6 @@ import type {
   Task,
   GanttUserOptions,
   GanttEventMap,
-  ThemeMode,
   TaskUpdateEventDetail,
   TaskValidationErrorEventDetail,
   TaskUpdateSuccessEventDetail,
@@ -83,6 +82,12 @@ const GANTT_EVENTS: { readonly [K in GanttEventName]: EventScope } = {
   columnReorder: "chart",
 };
 
+/**
+ * What `theme` takes, read from the installed core so a registered theme name
+ * is accepted from apexgantt 3.21.0 on.
+ */
+type ThemeInput = NonNullable<GanttUserOptions["theme"]>;
+
 /** The inputs that feed the chart options. */
 interface OptionInputs {
   options?: Partial<GanttUserOptions>;
@@ -90,7 +95,7 @@ interface OptionInputs {
   width?: string | number;
   height?: string | number;
   pixelsPerDay?: number;
-  theme?: ThemeMode;
+  theme?: ThemeInput;
 }
 
 const OPTION_INPUTS: ReadonlyArray<keyof OptionInputs> = [
@@ -239,8 +244,13 @@ export class NgxApexGanttComponent
    * `25.7` week, `80` day. Shortcut for `options.pixelsPerDay`.
    */
   @Input() pixelsPerDay?: number;
-  /** Colour theme. Shortcut for `options.theme`. */
-  @Input() theme?: ThemeMode;
+  /**
+   * Colour theme: `'light'`, `'dark'`, or the name of a theme registered on
+   * the family registry (apexgantt 3.21.0 and later). Leave it out and the
+   * chart is light, or follows the dark variant of a design system loaded on
+   * the page (the `apexgantt/ignite-ui` add-on). Shortcut for `options.theme`.
+   */
+  @Input() theme?: ThemeInput;
   /** CSS class(es) added to the `<ngx-apexgantt>` host element. */
   @Input() className?: string;
 

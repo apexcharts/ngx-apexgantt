@@ -163,7 +163,7 @@ Each shortcut sets one option. When `options` sets the same key, `options` wins,
 | -------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
 | `tasks`        | `TaskInput[]`       | Array of tasks (shortcut for `options.series`)                                                  |
 | `pixelsPerDay` | `number`            | Continuous zoom level (pixels-per-day): `0.5` ≈ year, `4.9` ≈ month, `25.7` ≈ week, `80` = day |
-| `theme`        | `'light' \| 'dark'` | Color theme                                                                                     |
+| `theme`        | `'light' \| 'dark' \| string` | Color theme, or the name of a registered theme (from ApexGantt 3.21.0). Left unset, the chart is light, or follows the dark variant of an Ignite UI theme (see [Using with Ignite UI](#using-with-ignite-ui)) |
 | `width`        | `string \| number`  | Chart width                                                                                     |
 | `height`       | `string \| number`  | Chart height                                                                                    |
 
@@ -588,6 +588,23 @@ ganttOptions: GanttUserOptions = {
   ],
 };
 ```
+
+## Using with Ignite UI
+
+From ApexGantt 3.21.0 the chart can follow an Ignite UI theme loaded on the page: bars, text, gridlines, the header, the tooltip, the font, and light or dark. The theming is a free add-on in the `apexgantt` package. Import it once, before the first chart renders:
+
+```typescript
+// main.ts
+import "apexgantt/ignite-ui";
+```
+
+Without a bundler, load `apexgantt.ignite-ui.min.js` with a script tag, before or after `apexgantt.min.js`.
+
+- Leave `theme` and `backgroundColor` unset (the `theme` input and both keys in `options`) to follow the Ignite UI variant: a dark Ignite UI theme gives the chart its dark colours. A `theme` or `backgroundColor` you set wins over the variant.
+- `theme` also takes the name of a theme registered with `registerTheme` from the `apex-commons` package (`import { registerTheme } from 'apex-commons'`). The registry is shared by every Apex product on the page; the ApexGantt README ("Named themes") lists the tokens a theme can set.
+- An option you pass, an `--apex-gantt-*` variable and an `--apx-*` token all win over the Ignite UI tokens.
+- `[options]="{ designSystem: false }"` turns the add-on off for one chart; `[options]="{ tokens: false }"` stops the chart reading the `--apx-*` tokens and the design system.
+- There is no `refreshTokens()`: the chart reads the tokens each time it renders, so after swapping the Ignite UI stylesheet call `this.ganttChart.getInstance()?.render()` (any input change that updates the chart does the same).
 
 ## TypeScript Support
 
