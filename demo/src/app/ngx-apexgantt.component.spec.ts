@@ -346,6 +346,48 @@ describe('NgxApexGanttComponent', () => {
       expect(update).toHaveBeenCalledOnceWith({ pixelsPerDay: 80 });
     });
 
+    // The component keeps its own list of the colours a theme owns
+    // (THEME_COLOR_KEYS), because the core's table of them is internal. This
+    // checks that list against what the installed core actually resets on a
+    // theme switch, so a theme colour added to the core fails here instead of
+    // quietly going back to its default on every light/dark toggle.
+    it('resends exactly the colours the core resets on a theme switch', () => {
+      const instance = host.gantt.getInstance()!;
+      const live = () => (instance as unknown as { options: Record<string, unknown> }).options;
+      const isColour = (value: unknown) => typeof value === 'string' && /^(#|rgb|hsl)/i.test(value);
+
+      // Every top-level option whose default is a colour or a list of colours,
+      // each set to a value no theme uses. The values are light, because the
+      // core reads the current mode from backgroundColor.
+      const custom: Record<string, unknown> = {};
+      Object.entries(live()).forEach(([key, value], index) => {
+        const sentinel = `#fff${(index + 1).toString(16).padStart(3, '0')}`;
+        if (isColour(value)) custom[key] = sentinel;
+        else if (Array.isArray(value) && value.length > 0 && value.every(isColour)) custom[key] = [sentinel];
+      });
+      expect(Object.keys(custom).length).toBeGreaterThan(0);
+
+      host.options = { enableSelection: true, ...custom } as Partial<GanttUserOptions>;
+      detect(fixture);
+      update.and.stub();
+      update.calls.reset();
+
+      // What the component resends with a theme toggle.
+      host.theme = 'dark';
+      detect(fixture);
+      const resent = Object.keys(update.calls.mostRecent().args[0]).filter((key) => key !== 'theme');
+
+      // What the core resets when a theme switch arrives with no colours.
+      update.and.callThrough();
+      instance.update({ theme: 'dark' });
+      const reset = Object.keys(custom).filter(
+        (key) => JSON.stringify(live()[key]) !== JSON.stringify(custom[key]),
+      );
+
+      expect(reset.length).toBeGreaterThan(0);
+      expect(resent.sort()).toEqual(reset.sort());
+    });
+
     it('sends a new tasks array as series', () => {
       const next = [...TASKS, { id: 't3', name: 'Three', startTime: '01-10-2024', endTime: '01-12-2024' }];
       host.tasks = next;

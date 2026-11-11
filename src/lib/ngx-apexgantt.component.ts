@@ -147,8 +147,9 @@ function diffOptions(
 /**
  * The colour options a theme owns. When `update()` switches the theme
  * (apexgantt 3.20.0 and later), each of these that the same call does not
- * pass goes back to the new theme's default. Kept in step with the core's
- * theme defaults table.
+ * pass goes back to the new theme's default. A copy of the core's theme
+ * defaults table, which apexgantt does not export: the spec "resends exactly
+ * the colours the core resets on a theme switch" fails when the two differ.
  */
 const THEME_COLOR_KEYS = [
   "annotationBgColor",
