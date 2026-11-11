@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   NgZone,
@@ -28,14 +29,22 @@ const BUBBLING_EVENTS = Object.values(GanttEvents).filter(
   (name) => name !== GanttEvents.DEPENDENCY_ARROW_UPDATE,
 );
 
-// The test hosts set plain fields and call fixture.detectChanges(), which only
-// reaches the child while the host is checked eagerly. Angular 22 made OnPush
-// the default, so the strategy is set explicitly. `Default` is the one name for
-// eager checking that exists in every supported major (`Eager` arrived in 21).
+/**
+ * Runs change detection on a test host after the test set its plain fields.
+ * The hosts are OnPush in every supported major: Angular 22 made it the
+ * default, and the eager strategy has no name valid in both 18 (`Default`)
+ * and 22 (`Eager`, with `Default` deprecated). A plain field set does not mark
+ * an OnPush view, so the host's own view is marked before the check.
+ */
+function detect(fixture: ComponentFixture<unknown>): void {
+  fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+  fixture.detectChanges();
+}
+
 @Component({
   standalone: true,
   imports: [NgxApexGanttComponent],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="ancestor"
@@ -98,7 +107,7 @@ class HostComponent {
 @Component({
   standalone: true,
   imports: [NgxApexGanttComponent],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ngx-apexgantt [tasks]="tasks"></ngx-apexgantt>`,
 })
 class BareHostComponent {
@@ -124,7 +133,7 @@ describe('NgxApexGanttComponent', () => {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
-    fixture.detectChanges();
+    detect(fixture);
   });
 
   afterEach(() => fixture.destroy());
@@ -195,7 +204,7 @@ describe('NgxApexGanttComponent', () => {
 
     it('does not emit, or enter the Angular zone, for an Output nobody subscribes to', () => {
       const bare = TestBed.createComponent(BareHostComponent);
-      bare.detectChanges();
+      detect(bare);
       const component = bare.componentInstance.gantt;
       const emit = spyOn(component.historyChange, 'emit');
       const zone = TestBed.inject(NgZone);
@@ -210,7 +219,7 @@ describe('NgxApexGanttComponent', () => {
 
     it('emits to a programmatic subscriber', () => {
       const bare = TestBed.createComponent(BareHostComponent);
-      bare.detectChanges();
+      detect(bare);
       const received: unknown[] = [];
       const sub = bare.componentInstance.gantt.historyChange.subscribe((d) => received.push(d));
       const detail = { kind: 'record' };
@@ -224,7 +233,7 @@ describe('NgxApexGanttComponent', () => {
 
     it('removes its listeners on destroy()', () => {
       const bare = TestBed.createComponent(BareHostComponent);
-      bare.detectChanges();
+      detect(bare);
       const gantt = bare.componentInstance.gantt;
       const instanceId = gantt.getInstance()!.getInstanceId();
       const received: unknown[] = [];
@@ -252,7 +261,7 @@ describe('NgxApexGanttComponent', () => {
       own.componentRef.setInput('tasks', TASKS);
       expect(own.componentInstance.getInstance()).toBeNull();
 
-      own.detectChanges();
+      detect(own);
       expect(own.componentInstance.getInstance()).toEqual(jasmine.any(ApexGantt));
 
       own.componentInstance.destroy();
@@ -270,21 +279,21 @@ describe('NgxApexGanttComponent', () => {
 
     it('sends only a changed shortcut input to update()', () => {
       host.theme = 'dark';
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ theme: 'dark' });
     });
 
     it('resends a custom theme colour from options with a theme toggle, so it survives', () => {
       host.options = { enableSelection: true, barBackgroundColor: '#c00000' };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.theme = 'dark';
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ theme: 'dark', barBackgroundColor: '#c00000' });
 
       host.theme = 'light';
-      fixture.detectChanges();
+      detect(fixture);
       expect(update.calls.mostRecent().args[0]).toEqual({
         theme: 'light',
         barBackgroundColor: '#c00000',
@@ -300,11 +309,11 @@ describe('NgxApexGanttComponent', () => {
         rowBackgroundColors,
         rowHeight: 40,
       };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.options = { ...host.options, theme: 'dark' };
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({
         theme: 'dark',
         barBackgroundColor: '#c00000',
@@ -314,12 +323,12 @@ describe('NgxApexGanttComponent', () => {
 
     it('sends a theme colour changed or removed with the theme as it now is', () => {
       host.options = { enableSelection: true, barBackgroundColor: '#c00000', arrowColor: '#333333' };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.options = { enableSelection: true, barBackgroundColor: '#00a000' };
       host.theme = 'dark';
-      fixture.detectChanges();
+      detect(fixture);
       const delta = update.calls.mostRecent().args[0];
       expect(Object.keys(delta).sort()).toEqual(['arrowColor', 'barBackgroundColor', 'theme']);
       expect(delta.theme).toBe('dark');
@@ -329,55 +338,55 @@ describe('NgxApexGanttComponent', () => {
 
     it('does not resend theme colours when the theme stays the same', () => {
       host.options = { enableSelection: true, barBackgroundColor: '#c00000' };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.pixelsPerDay = 80;
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ pixelsPerDay: 80 });
     });
 
     it('sends a new tasks array as series', () => {
       const next = [...TASKS, { id: 't3', name: 'Three', startTime: '01-10-2024', endTime: '01-12-2024' }];
       host.tasks = next;
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ series: next });
     });
 
     it('does not see an array mutated in place', () => {
       host.tasks = [...TASKS];
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.tasks.push({ id: 't3', name: 'Three', startTime: '01-10-2024', endTime: '01-12-2024' });
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).not.toHaveBeenCalled();
     });
 
     it('sends only the options keys that changed', () => {
       host.options = { ...host.options, enableTaskDrag: false };
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ enableTaskDrag: false });
     });
 
     it('does not resend series when a new options object carries the same series', () => {
       const series = [...TASKS];
       host.options = { enableSelection: true, series };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.options = { enableSelection: true, series, rowHeight: 40 };
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ rowHeight: 40 });
     });
 
     it('sends a key removed from options as undefined, which resets it', () => {
       host.options = { enableSelection: true, rowHeight: 40 };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.options = { enableSelection: true };
-      fixture.detectChanges();
+      detect(fixture);
       const delta = update.calls.mostRecent().args[0];
       expect(Object.keys(delta)).toEqual(['rowHeight']);
       expect(delta.rowHeight).toBeUndefined();
@@ -385,39 +394,39 @@ describe('NgxApexGanttComponent', () => {
 
     it('falls back to the shortcut input when options drops the key', () => {
       host.options = { enableSelection: true, theme: 'dark' };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.options = { enableSelection: true };
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).toHaveBeenCalledOnceWith({ theme: 'light' });
     });
 
     it('lets options win over a shortcut input', () => {
       host.options = { enableSelection: true, theme: 'dark' };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.theme = 'light';
-      fixture.detectChanges();
+      detect(fixture);
       host.theme = 'dark';
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).not.toHaveBeenCalled();
     });
 
     it('ignores tasks while options.series is set', () => {
       host.options = { enableSelection: true, series: TASKS };
-      fixture.detectChanges();
+      detect(fixture);
       update.calls.reset();
 
       host.tasks = [TASKS[0]];
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).not.toHaveBeenCalled();
     });
 
     it('does not call update() for className', () => {
       host.className = 'tall';
-      fixture.detectChanges();
+      detect(fixture);
       expect(update).not.toHaveBeenCalled();
     });
 
@@ -428,7 +437,7 @@ describe('NgxApexGanttComponent', () => {
       });
       fixture.ngZone!.run(() => {
         host.pixelsPerDay = 80;
-        fixture.detectChanges();
+        detect(fixture);
       });
       expect(update).toHaveBeenCalledOnceWith({ pixelsPerDay: 80 });
       expect(inZone).toBeFalse();
@@ -440,7 +449,7 @@ describe('NgxApexGanttComponent', () => {
       const update = spyOn(ApexGantt.prototype, 'update').and.callThrough();
       const fresh = TestBed.createComponent(HostComponent);
       fresh.componentInstance.theme = 'dark';
-      fresh.detectChanges();
+      detect(fresh);
       expect(update).not.toHaveBeenCalled();
       fresh.destroy();
     });
@@ -450,7 +459,7 @@ describe('NgxApexGanttComponent', () => {
       fresh.componentInstance.options = { height: '250px', theme: 'dark' };
       fresh.componentInstance.height = '500px';
       fresh.componentInstance.theme = 'light';
-      fresh.detectChanges();
+      detect(fresh);
       const options = (fresh.componentInstance.gantt.getInstance() as unknown as {
         options: GanttUserOptions;
       }).options;
@@ -463,7 +472,7 @@ describe('NgxApexGanttComponent', () => {
     // variant (the apexgantt/ignite-ui add-on) could never win over it.
     it('leaves theme unset when neither the input nor options set it', () => {
       const bare = TestBed.createComponent(BareHostComponent);
-      bare.detectChanges();
+      detect(bare);
       const gantt = bare.componentInstance.gantt;
       const options = (gantt.getInstance() as unknown as { options: GanttUserOptions }).options;
       expect(gantt.theme).toBeUndefined();
@@ -474,7 +483,7 @@ describe('NgxApexGanttComponent', () => {
     it('passes a registered theme name through', () => {
       const fresh = TestBed.createComponent(HostComponent);
       (fresh.componentInstance as { theme?: string }).theme = 'dusk';
-      fresh.detectChanges();
+      detect(fresh);
       const options = (fresh.componentInstance.gantt.getInstance() as unknown as {
         options: { theme?: string };
       }).options;
@@ -485,10 +494,10 @@ describe('NgxApexGanttComponent', () => {
     it('sends no theme for an unrelated input change while theme is unset', () => {
       const fresh = TestBed.createComponent(HostComponent);
       fresh.componentInstance.theme = undefined;
-      fresh.detectChanges();
+      detect(fresh);
       const update = spyOn(fresh.componentInstance.gantt.getInstance()!, 'update').and.callThrough();
       fresh.componentInstance.width = '800px';
-      fresh.detectChanges();
+      detect(fresh);
       expect(update).toHaveBeenCalledOnceWith({ width: '800px' });
       fresh.destroy();
     });
@@ -498,13 +507,13 @@ describe('NgxApexGanttComponent', () => {
     it('applies to the host element and keeps its static classes', () => {
       const element: HTMLElement = fixture.nativeElement.querySelector('ngx-apexgantt');
       host.className = 'tall striped';
-      fixture.detectChanges();
+      detect(fixture);
       expect(element.classList).toContain('tall');
       expect(element.classList).toContain('striped');
       expect(element.classList).toContain('static-class');
 
       host.className = 'short';
-      fixture.detectChanges();
+      detect(fixture);
       expect(element.classList).not.toContain('tall');
       expect(element.classList).toContain('short');
       expect(element.classList).toContain('static-class');
@@ -578,7 +587,7 @@ describe('NgxApexGanttComponent platform guard', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
-    fixture.detectChanges();
+    detect(fixture);
     container = containerOf(fixture);
   }
 
@@ -631,7 +640,7 @@ describe('NgxApexGanttComponent platform guard', () => {
       host.theme = 'dark';
       host.tasks = [TASKS[0]];
       host.options = { enableSelection: false };
-      fixture.detectChanges();
+      detect(fixture);
       expect(core.update).not.toHaveBeenCalled();
       expect(host.gantt.getInstance()).toBeNull();
     });

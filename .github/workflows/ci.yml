@@ -11,19 +11,44 @@ permissions:
 
 jobs:
   test:
-    name: Test & Build
+    name: Test & Build (Angular ${{ matrix.angular }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and the newest major in peerDependencies. The oldest runs
+        # on the pinned devDependencies and lockfiles. A newer one is installed
+        # over them below, in CI only: package.json and the lockfiles stay on
+        # the oldest, which is what the published package is built with.
+        include:
+          - angular: "18"
+          - angular: "22"
+            typescript: "~6.0.0"
+            zone: "~0.16.0"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Angular 22 needs Node ^22.22.3; Angular 18 supports Node 22 too.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install Root Dependencies
         run: npm install
+
+      - name: Install Angular ${{ matrix.angular }} over the pinned root versions
+        if: matrix.angular != '18'
+        env:
+          NG: ${{ matrix.angular }}
+          TS: ${{ matrix.typescript }}
+        run: >-
+          npm install --no-save
+          "@angular/cli@$NG" "@angular/common@$NG" "@angular/compiler@$NG"
+          "@angular/compiler-cli@$NG" "@angular/core@$NG" "ng-packagr@$NG"
+          "typescript@$TS"
 
       - name: Build Library
         run: npm run build
@@ -31,6 +56,30 @@ jobs:
       - name: Install Demo Dependencies
         working-directory: demo
         run: npm install
+
+      - name: Install Angular ${{ matrix.angular }} over the pinned demo versions
+        if: matrix.angular != '18'
+        working-directory: demo
+        env:
+          NG: ${{ matrix.angular }}
+          TS: ${{ matrix.typescript }}
+          ZONE: ${{ matrix.zone }}
+        run: >-
+          npm install --no-save
+          "@angular/animations@$NG" "@angular/common@$NG" "@angular/compiler@$NG"
+          "@angular/core@$NG" "@angular/forms@$NG" "@angular/platform-browser@$NG"
+          "@angular/platform-browser-dynamic@$NG" "@angular/router@$NG"
+          "@angular/cli@$NG" "@angular/compiler-cli@$NG"
+          "@angular-devkit/build-angular@$NG"
+          "typescript@$TS" "zone.js@$ZONE"
+
+      # `npm ls` exits non-zero on the overridden tree (the versions no longer
+      # match package.json), so the versions in use are printed with node.
+      - name: Show versions in use
+        working-directory: demo
+        run: >-
+          node -e "for (const p of ['@angular/core', '@angular-devkit/build-angular',
+          'typescript', 'zone.js']) console.log(p, require(p + '/package.json').version)"
 
       # The specs live in the demo app and compile the library from ../src.
       # ChromeHeadlessNoSandbox comes from the Angular CLI's built-in Karma
